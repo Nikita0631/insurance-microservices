@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claim-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: claim-service
+  template:
+    metadata:
+      labels:
+        app: claim-service
+    spec:
+      containers:
+        - name: claim-service
+          image: claim-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+          env:
+            - name: DB_HOST
+              value: mysql
+            - name: JWT_SECRET
+              value: ThisIsASecretKeyForInsuranceProjectMustBeAtLeast256BitsLong
+            - name: INSURANCE_SERVICE_URL
+              value: http://insurance-service:8082
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: claim-service
+spec:
+  selector:
+    app: claim-service
+  ports:
+    - port: 8083
+      targetPort: 8083

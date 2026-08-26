@@ -1,0 +1,103 @@
+{
+  "info": {
+    "name": "Insurance Microservices",
+    "description": "Register/login through auth-service, then use the returned JWT as a Bearer token for policy and claim requests routed through the API Gateway (port 8080).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Register Agent",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gatewayUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"agent1\",\n  \"password\": \"password123\",\n  \"email\": \"agent1@example.com\",\n  \"role\": \"AGENT\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Register Customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gatewayUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"johndoe\",\n  \"password\": \"password123\",\n  \"email\": \"john@example.com\",\n  \"role\": \"CUSTOMER\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Login (copy token into {{token}})",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gatewayUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"agent1\",\n  \"password\": \"password123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Create Policy (AGENT/ADMIN token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{gatewayUrl}}/api/policies",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerUsername\": \"johndoe\",\n  \"policyType\": \"VEHICLE\",\n  \"premiumAmount\": 500,\n  \"coverageAmount\": 10000,\n  \"startDate\": \"2026-08-22\",\n  \"endDate\": \"2027-08-22\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Get Policy by Number",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{gatewayUrl}}/api/policies/number/POL-2026-XXXXXXXX"
+      }
+    },
+    {
+      "name": "6. File Claim (CUSTOMER token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{gatewayUrl}}/api/claims",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"policyNumber\": \"POL-2026-XXXXXXXX\",\n  \"claimantUsername\": \"johndoe\",\n  \"claimAmount\": 2000,\n  \"description\": \"Rear bumper damage\",\n  \"incidentDate\": \"2026-08-20\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Update Claim Status (AGENT/ADMIN token)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{gatewayUrl}}/api/claims/1/status?status=APPROVED"
+      }
+    },
+    {
+      "name": "8. Get All Claims (ADMIN token)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{gatewayUrl}}/api/claims"
+      }
+    }
+  ]
+}

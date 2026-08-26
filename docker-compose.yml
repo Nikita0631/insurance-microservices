@@ -1,0 +1,103 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: insurance-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-db:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - insurance-net
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      JWT_SECRET: ThisIsASecretKeyForInsuranceProjectMustBeAtLeast256BitsLong
+    ports:
+      - "8081:8081"
+    networks:
+      - insurance-net
+
+  insurance-service:
+    build: ./insurance-service
+    container_name: insurance-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      JWT_SECRET: ThisIsASecretKeyForInsuranceProjectMustBeAtLeast256BitsLong
+    ports:
+      - "8082:8082"
+    networks:
+      - insurance-net
+
+  claim-service:
+    build: ./claim-service
+    container_name: claim-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      insurance-service:
+        condition: service_started
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      JWT_SECRET: ThisIsASecretKeyForInsuranceProjectMustBeAtLeast256BitsLong
+      INSURANCE_SERVICE_URL: http://insurance-service:8082
+    ports:
+      - "8083:8083"
+    networks:
+      - insurance-net
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    restart: unless-stopped
+    depends_on:
+      - auth-service
+      - insurance-service
+      - claim-service
+    environment:
+      JWT_SECRET: ThisIsASecretKeyForInsuranceProjectMustBeAtLeast256BitsLong
+      AUTH_SERVICE_URL: http://auth-service:8081
+      INSURANCE_SERVICE_URL: http://insurance-service:8082
+      CLAIM_SERVICE_URL: http://claim-service:8083
+    ports:
+      - "8080:8080"
+    networks:
+      - insurance-net
+
+networks:
+  insurance-net:
+    driver: bridge
+
+volumes:
+  mysql-data:

@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insurance-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: insurance-service
+  template:
+    metadata:
+      labels:
+        app: insurance-service
+    spec:
+      containers:
+        - name: insurance-service
+          image: insurance-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          env:
+            - name: DB_HOST
+              value: mysql
+            - name: JWT_SECRET
+              value: ThisIsASecretKeyForInsuranceProjectMustBeAtLeast256BitsLong
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: insurance-service
+spec:
+  selector:
+    app: insurance-service
+  ports:
+    - port: 8082
+      targetPort: 8082
